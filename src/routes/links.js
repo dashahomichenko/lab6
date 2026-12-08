@@ -111,4 +111,57 @@ router.get('/:code', async (req, res) => {
   return res.status(200).json(formatLink(row));
 });
 
+router.patch('/:code', async (req, res) => {
+  if (!req.body || typeof req.body !== 'object') {
+    return res.status(400).json({
+      error: 'BAD_REQUEST',
+      message: 'Очікується JSON у тілі запиту із заголовком Content-Type: application/json',
+    });
+  }
+
+  const { originalUrl } = req.body;
+
+  if (!isValidHttpUrl(originalUrl)) {
+    return res.status(400).json({
+      error: 'BAD_REQUEST',
+      message: 'Поле originalUrl має бути коректною адресою з протоколом http:// або https://',
+    });
+  }
+
+  const updated = await db.oneOrNone(
+    `UPDATE links
+     SET original_url = $1
+     WHERE code = $2
+     RETURNING code, original_url, clicks, created_at`,
+    [originalUrl, req.params.code]
+  );
+
+  if (!updated) {
+    return res.status(404).json({
+      error: 'NOT_FOUND',
+      message: `Коротке посилання "${req.params.code}" не знайдено`,
+    });
+  }
+
+  return res.status(200).json(formatLink(updated));
+});
+
+router.delete('/:code', async (req, res) => {
+  const deleted = await db.oneOrNone(
+    `DELETE FROM links
+     WHERE code = $1
+     RETURNING code`,
+    [req.params.code]
+  );
+
+  if (!deleted) {
+    return res.status(404).json({
+      error: 'NOT_FOUND',
+      message: `Коротке посилання "${req.params.code}" не знайдено`,
+    });
+  }
+
+  return res.status(204).send();
+});
+
 export default router;
