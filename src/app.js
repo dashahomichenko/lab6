@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import swaggerUi from 'swagger-ui-express';
 import db from './db.js';
 import linksRouter from './routes/links.js';
