@@ -1,0 +1,114 @@
+# 1. GET /api/health — 200 OK / 503 Service Unavailable (після docker compose stop db)
+curl -X 'GET' \
+  'http://localhost:3000/api/health' \
+  -H 'accept: application/json'
+
+# 2. POST /api/links — 201 Created (автогенерація короткого коду)
+curl -X 'POST' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+}'
+
+# 3. POST /api/links — 201 Created (власний alias)
+curl -X 'POST' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://nodejs.org/en",
+  "alias": "node-docs"
+}'
+
+# 4. POST /api/links — 409 Conflict (alias уже зайнятий)
+curl -X 'POST' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://nodejs.org/en",
+  "alias": "node-docs"
+}'
+
+# 5. POST /api/links — 400 Bad Request (некоректна URL-адреса)
+curl -X 'POST' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "not-a-valid-url"
+}'
+
+# 6. POST /api/links — 400 Bad Request (некоректний формат alias)
+curl -X 'POST' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://nodejs.org/en",
+  "alias": "ab"
+}'
+
+# 7. GET /api/links — 200 OK / 500 Internal Server Error (при зупиненій БД)
+curl -X 'GET' \
+  'http://localhost:3000/api/links' \
+  -H 'accept: application/json'
+
+# 8. GET /{code} — 302 Found (перенаправлення та збільшення clicks)
+curl -i -X 'GET' \
+  'http://localhost:3000/node-docs' \
+  -H 'accept: application/json'
+
+# 9. GET /{code} — 404 Not Found (неіснуючий код)
+curl -X 'GET' \
+  'http://localhost:3000/unknown123' \
+  -H 'accept: application/json'
+
+# 10. GET /api/links/{code} — 200 OK (деталі одного посилання)
+curl -X 'GET' \
+  'http://localhost:3000/api/links/node-docs' \
+  -H 'accept: application/json'
+
+# 11. GET /api/links/{code} — 404 Not Found
+curl -X 'GET' \
+  'http://localhost:3000/api/links/unknown123' \
+  -H 'accept: application/json'
+
+# 12. PATCH /api/links/{code} — 200 OK (оновлення цільової адреси)
+curl -X 'PATCH' \
+  'http://localhost:3000/api/links/node-docs' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://expressjs.com/"
+}'
+
+# 13. PATCH /api/links/{code} — 400 Bad Request (некоректний URL)
+curl -X 'PATCH' \
+  'http://localhost:3000/api/links/node-docs' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "ftp://invalid"
+}'
+
+# 14. PATCH /api/links/{code} — 404 Not Found
+curl -X 'PATCH' \
+  'http://localhost:3000/api/links/unknown123' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "originalUrl": "https://expressjs.com/"
+}'
+
+# 15. DELETE /api/links/{code} — 204 No Content (видалення посилання)
+curl -X 'DELETE' \
+  'http://localhost:3000/api/links/node-docs' \
+  -H 'accept: */*'
+
+# 16. DELETE /api/links/{code} — 404 Not Found (повторне видалення)
+curl -X 'DELETE' \
+  'http://localhost:3000/api/links/node-docs' \
+  -H 'accept: application/json'
